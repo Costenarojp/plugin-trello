@@ -65,7 +65,7 @@ export class Trello {
     const url = `${BASE}${path}?${query({ ...params, key: this.apiKey, token: this.token })}`;
     const res = await fetch(url, { method, headers: { Accept: "application/json" } });
     const text = await res.text();
-    if (!res.ok) throw new Error(`Trello ${res.status}: ${text.trim() || "erro"}`);
+    if (!res.ok) throw new Error(`Trello ${res.status}: ${text.trim() || "error"}`);
     return text ? JSON.parse(text) : null;
   }
 
@@ -107,7 +107,7 @@ export class Trello {
   async download(url, path) {
     const auth = `Authorization: OAuth oauth_consumer_key="${this.apiKey}", oauth_token="${this.token}"`;
     const r = await exec("curl", ["-sSL", "--fail", "--create-dirs", "-o", path, "-H", auth, url], { timeout: 120000 });
-    if (r.code !== 0) throw new Error(`Download falhou: ${(r.stderr || "").trim() || r.code}`);
+    if (r.code !== 0) throw new Error(`Download failed: ${(r.stderr || "").trim() || r.code}`);
   }
 
   update(id, fields) { return this.request("PUT", `/cards/${id}`, fields); }

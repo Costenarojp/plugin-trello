@@ -3,7 +3,7 @@
   "title": "Trello",
   "overlay": { "kind": "dialog", "width": 0.92, "height": 0.88 },
   "palette": [
-    { "title": "Trello: abrir quadro numa aba", "command": "tab.new", "args": { "mod": "trello", "name": "Trello" }, "group": "Trello", "words": "trello quadro board cartões cards kanban" },
-    { "title": "Trello: espiar quadro", "command": "mod.open", "args": { "name": "trello" }, "group": "Trello", "words": "trello quadro board cartões cards kanban" }
+    { "title": "Trello: open board in a tab", "command": "tab.new", "args": { "mod": "trello", "name": "Trello" }, "group": "Trello", "words": "trello quadro board cartões cards kanban" },
+    { "title": "Trello: peek at board", "command": "mod.open", "args": { "name": "trello" }, "group": "Trello", "words": "trello quadro board cartões cards kanban" }
   ]
 }

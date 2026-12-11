@@ -47,10 +47,21 @@ function openUrl(url) {
   else exec("xdg-open", [url]);
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "Dec 10", with the year when it isn't this year.
 function dueText(card) {
   if (!card.due) return null;
   const d = new Date(card.due);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  const year = d.getFullYear() === new Date().getFullYear() ? "" : `, ${d.getFullYear()}`;
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}${year}`;
+}
+
+// "Dec 10, 2026 14:05" in local time.
+function dateTime(iso) {
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function dueColor(card, t) {
@@ -93,7 +104,7 @@ export default class TrelloView extends View {
       this.seenRev = shared("trello.rev") ?? 0;
       this.seenPick = shared("trello.pick")?.n ?? 0;
       this.filter = "";
-      this.filterInput = InputState.new({ placeholder: "Filtrar: nome, etiqueta, membro" });
+      this.filterInput = InputState.new({ placeholder: "Filter: name, label, member" });
       this.filterInput.on("change", (_e, cx) => { this.filter = this.filterInput.value().trim().toLowerCase(); cx.notify(); });
       if (checking()) return;
       cx.spawn((cx) => this.loadBoard(cx));
@@ -120,7 +131,7 @@ export default class TrelloView extends View {
       this.nameInput.on("submit", (_e, cx) => this.rename(cx));
       this.descInput = TextareaState.new({ rows: 8 });
       this.files = {};             // attachment id -> "loading" | relative path | "error"
-      this.commentInput = TextareaState.new({ placeholder: "Escreva um comentário…", rows: 3 });
+      this.commentInput = TextareaState.new({ placeholder: "Write a comment…", rows: 3 });
       this.handle = cx.focus_handle();
       this.handle.focus();
       if (checking()) return;
@@ -135,7 +146,7 @@ export default class TrelloView extends View {
         cx.notify();
       });
     } else if (this.role === "new") {
-      this.nameInput = InputState.new({ placeholder: "Nome do cartão" });
+      this.nameInput = InputState.new({ placeholder: "Card name" });
       this.nameInput.on("submit", (_e, cx) => this.createCard(cx));
       this.nameInput.focus();
       cx.timer.after(300, () => this.nameInput.focus());
@@ -188,7 +199,7 @@ export default class TrelloView extends View {
     await this.withClient(cx, async (t) => {
       const ref = this.wantBoard ?? this.config.board;
       const board = ref ? await t.board(ref) : (await t.boards())[0];
-      if (!board) throw new Error("Nenhum quadro encontrado nesta conta.");
+      if (!board) throw new Error("No boards in this account.");
       const [lists, cards] = await Promise.all([t.lists(board.id), t.cards(board.id)]);
       result = { board, lists, cards };
     });
@@ -283,26 +294,26 @@ export default class TrelloView extends View {
     const name = this.nameInput.value().trim();
     this.editing = null;
     if (!name || name === this.card.name) return cx.notify();
-    cx.spawn((cx) => this.change(cx, (t) => t.update(this.card.id, { name }), "Cartão renomeado"));
+    cx.spawn((cx) => this.change(cx, (t) => t.update(this.card.id, { name }), "Card renamed"));
   }
 
   saveDesc(cx) {
     const desc = this.descInput.value();
     this.editing = null;
-    cx.spawn((cx) => this.change(cx, (t) => t.update(this.card.id, { desc }), "Descrição salva"));
+    cx.spawn((cx) => this.change(cx, (t) => t.update(this.card.id, { desc }), "Description saved"));
   }
 
   addComment(cx) {
     const text = this.commentInput.value().trim();
     if (!text) return;
     this.commentInput.set_value("");
-    cx.spawn((cx) => this.change(cx, (t) => t.comment(this.card.id, text), "Comentário adicionado"));
+    cx.spawn((cx) => this.change(cx, (t) => t.comment(this.card.id, text), "Comment added"));
   }
 
   archive(cx) {
     if (!this.confirmArchive) { this.confirmArchive = true; return cx.notify(); }
     cx.spawn(async (cx) => {
-      await this.change(cx, (t) => t.update(this.card.id, { closed: true }), "Cartão arquivado");
+      await this.change(cx, (t) => t.update(this.card.id, { closed: true }), "Card archived");
       closeOverlay(this.overlay);
     });
   }
@@ -315,12 +326,12 @@ export default class TrelloView extends View {
   // Types a prompt about this card into an agent's terminal (and presses Enter).
   sendToAgent(agent) {
     const c = this.card;
-    const prints = (c.attachments ?? []).some((a) => a.isUpload && isImage(a)) ? ` Os prints/imagens: trello attachments ${c.shortLink} (baixa e mostra os caminhos).` : "";
-    const text = `Veja o cartão do Trello "${c.name}" (${c.url}). Leia com: trello card ${c.shortLink}.${prints}`;
+    const prints = (c.attachments ?? []).some((a) => a.isUpload && isImage(a)) ? ` Its images (screenshots): trello attachments ${c.shortLink} (downloads them and prints their paths).` : "";
+    const text = `Look at the Trello card "${c.name}" (${c.url}). Read it with: trello card ${c.shortLink}.${prints}`;
     hc(["send", agent.address, text]).then((r) => {
-      if (r.code !== 0) notify({ title: "Trello", body: r.stderr || "Não foi possível enviar.", level: "error" });
+      if (r.code !== 0) notify({ title: "Trello", body: r.stderr || "Could not send it.", level: "error" });
       else {
-        notify({ title: "Trello", body: `Cartão enviado para ${agent.app ?? agent.title}`, level: "success", timeout: 2500 });
+        notify({ title: "Trello", body: `Card sent to ${agent.app ?? agent.title}`, level: "success", timeout: 2500 });
         run("agent.focus", { terminal: agent.address });
       }
     });
@@ -341,8 +352,8 @@ export default class TrelloView extends View {
   login(cx) {
     const apiKey = this.keyInput.value().trim();
     const token = this.tokenInput.value().trim();
-    if (!isApiKey(apiKey)) { this.error = "A API key tem 32 caracteres (0-9, a-f)."; return cx.notify(); }
-    if (!token) { this.error = "Cole o token gerado na página de autorização."; return cx.notify(); }
+    if (!isApiKey(apiKey)) { this.error = "An API key has 32 characters (0-9, a-f)."; return cx.notify(); }
+    if (!token) { this.error = "Paste the token from the authorization page."; return cx.notify(); }
     this.busy = true;
     cx.notify();
     cx.spawn(async (cx) => {
@@ -421,12 +432,12 @@ export default class TrelloView extends View {
   renderBoard(cx) {
     const t = theme();
     if (this.error === "login") {
-      return this.message("Conecte sua conta do Trello para ver os quadros.",
-        button("login", "Conectar ao Trello", () => openOverlay({ mod: MOD, kind: "dialog", width: 520, props: { role: "login" } }), { primary: true }));
+      return this.message("Connect your Trello account to see your boards.",
+        button("login", "Connect to Trello", () => openOverlay({ mod: MOD, kind: "dialog", width: 520, props: { role: "login" } }), { primary: true }));
     }
     if (!this.board) {
-      return this.message(this.loading ? "Carregando…" : (this.error ?? ""),
-        this.error ? button("retry", "Tentar de novo", (_e, cx) => cx.spawn((cx) => this.loadBoard(cx))) : null);
+      return this.message(this.loading ? "Loading…" : (this.error ?? ""),
+        this.error ? button("retry", "Try again", (_e, cx) => cx.spawn((cx) => this.loadBoard(cx))) : null);
     }
 
     const header = h_flex().h(46).px(12).gap(8).items_center().flex_none().bg(t.chrome).border_b_1().border_color(t.border)
@@ -438,9 +449,9 @@ export default class TrelloView extends View {
       .child(div().flex_1())
       .when(this.loading || this.busy, (el) => el.child(div().text_size(12).text_color(t.dim).frames(["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], 90)))
       .when(Boolean(this.error), (el) => el.child(div().text_size(12).text_color(t.blocked).truncate().child(this.error)))
-      .child(button("reload", "Atualizar", (_e, cx) => cx.spawn((cx) => this.loadBoard(cx, { quiet: true }))))
-      .child(button("browser", "Abrir no Trello", () => openUrl(this.board.url)))
-      .child(button("account", "Conta", () => openOverlay({ mod: MOD, kind: "dialog", width: 520, props: { role: "login" } })));
+      .child(button("reload", "Refresh", (_e, cx) => cx.spawn((cx) => this.loadBoard(cx, { quiet: true }))))
+      .child(button("browser", "Open in Trello", () => openUrl(this.board.url)))
+      .child(button("account", "Account", () => openOverlay({ mod: MOD, kind: "dialog", width: 520, props: { role: "login" } })));
 
     // The scrolling area needs a bounded size (flex_1 + min_w/min_h 0), or it grows to fit every
     // column and never overflows; each column is full height so its cards scroll inside it.
@@ -463,7 +474,7 @@ export default class TrelloView extends View {
       .child(h_flex().id(`add-${list.id}`).m(8).px(8).h(30).items_center().rounded(7).text_size(12.5).text_color(t.muted)
         .cursor_pointer().hover((s) => s.bg(t.hover))
         .on_click(() => openOverlay({ mod: MOD, kind: "dialog", width: 440, props: { role: "new", list: { id: list.id, name: list.name } } }))
-        .child("+ Adicionar cartão"));
+        .child("+ Add a card"));
   }
 
   renderTile(card, listIndex) {
@@ -496,15 +507,15 @@ export default class TrelloView extends View {
   renderCard(cx) {
     const t = theme();
     const c = this.card;
-    if (!c) return this.message(this.loading ? "Carregando cartão…" : (this.error ?? ""));
+    if (!c) return this.message(this.loading ? "Loading card…" : (this.error ?? ""));
     const section = (title) => div().pt(16).pb(6).text_size(11.5).font_semibold().text_color(t.dim).child(title.toUpperCase());
     const comments = (c.actions ?? []).filter((a) => a.type === "commentCard");
 
     const title = this.editing === "name"
       ? h_flex().gap(8).items_center()
         .child(Input.new(this.nameInput).flex_1().h(34).px(10).rounded(7).border_1().border_color(t.accent).bg(t.background).text_size(15))
-        .child(button("name-save", "Salvar", (_e, cx) => this.rename(cx), { primary: true }))
-        .child(button("name-cancel", "Cancelar", (_e, cx) => { this.editing = null; cx.notify(); }))
+        .child(button("name-save", "Save", (_e, cx) => this.rename(cx), { primary: true }))
+        .child(button("name-cancel", "Cancel", (_e, cx) => { this.editing = null; cx.notify(); }))
       : h_flex().gap(8).items_start()
         .child(div().id("card-title").flex_1().text_size(17).font_semibold().whitespace_normal().cursor_pointer()
           .on_click((_e, cx) => { this.editing = "name"; this.nameInput.set_value(c.name); this.nameInput.focus(); cx.notify(); })
@@ -522,20 +533,20 @@ export default class TrelloView extends View {
 
     const meta = h_flex().flex_wrap().gap(6).items_center()
       .children((c.labels ?? []).map((l) => chip(l.name || l.color, labelColor(l.color))))
-      .when(Boolean(c.due), (el) => el.child(div().text_size(12).text_color(dueColor(c, t)).child(`◷ ${dueText(c)}${c.dueComplete ? " (concluído)" : ""}`)))
+      .when(Boolean(c.due), (el) => el.child(div().text_size(12).text_color(dueColor(c, t)).child(`◷ ${dueText(c)}${c.dueComplete ? " (complete)" : ""}`)))
       .children((c.members ?? []).map((m) => div().text_size(12).text_color(t.muted).child(`@${m.username}`)));
 
     const desc = this.editing === "desc"
       ? v_flex().gap(8)
         .child(Textarea.new(this.descInput).h(180).p(8).rounded(7).border_1().border_color(t.accent).bg(t.background).text_size(12.8))
         .child(h_flex().gap(8)
-          .child(button("desc-save", "Salvar", (_e, cx) => this.saveDesc(cx), { primary: true }))
-          .child(button("desc-cancel", "Cancelar", (_e, cx) => { this.editing = null; cx.notify(); })))
+          .child(button("desc-save", "Save", (_e, cx) => this.saveDesc(cx), { primary: true }))
+          .child(button("desc-cancel", "Cancel", (_e, cx) => { this.editing = null; cx.notify(); })))
       : v_flex().id("desc").p(10).rounded(7).bg(t.surface).cursor_pointer().hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => { this.editing = "desc"; this.descInput.set_value(c.desc ?? ""); this.descInput.focus(); cx.notify(); })
         .child(c.desc?.trim()
           ? TextView.markdown("desc-md", c.desc).text_size(12.8)
-          : div().text_size(12.8).text_color(t.dim).child("Sem descrição. Clique para escrever."));
+          : div().text_size(12.8).text_color(t.dim).child("No description. Click to write one."));
 
     const checklists = (c.checklists ?? []).map((cl) => {
       const items = [...cl.checkItems].sort((a, b) => a.pos - b.pos);
@@ -561,7 +572,7 @@ export default class TrelloView extends View {
         .on_click(() => ready && openOverlay({ mod: MOD, kind: "dialog", width: 0.92, height: 0.9, props: { role: "image", rel: f, name: a.name } }))
         .child(ready ? image(f).w(198).h(124).rounded(6)
           : div().w(198).h(124).rounded(6).bg(t.background).flex().items_center().justify_center().text_size(11.5).text_color(t.dim)
-            .child(f === "error" ? "Não foi possível baixar" : "Baixando…"))
+            .child(f === "error" ? "Could not download" : "Downloading…"))
         .child(div().px(2).text_size(11.5).text_color(t.muted).truncate().child(a.name));
     };
     const attachments = [
@@ -573,39 +584,39 @@ export default class TrelloView extends View {
     const agentList = agents();
     const picker = this.picking
       ? v_flex().gap(4).p(8).rounded(8).bg(t.surface).border_1().border_color(t.border)
-        .child(div().text_size(11.5).text_color(t.dim).child(agentList.length ? "Enviar para qual agente?" : "Nenhum agente aberto."))
+        .child(div().text_size(11.5).text_color(t.dim).child(agentList.length ? "Send to which agent?" : "No agents open."))
         .children(agentList.map((a) => h_flex().id(`ag-${a.address}`).gap(8).px(8).h(28).items_center().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover)).on_click(() => this.sendToAgent(a))
           .child(div().text_size(12.5).font_semibold().child(a.app ?? a.title))
-          .child(div().text_size(11.5).text_color(t.dim).truncate().child(`${a.space_name} · ${a.tab_name || "aba " + a.tab_index}`))))
+          .child(div().text_size(11.5).text_color(t.dim).truncate().child(`${a.space_name} · ${a.tab_name || "tab " + a.tab_index}`))))
       : null;
 
     const actions = h_flex().gap(8).pt(16).flex_wrap()
-      .child(button("agent", "Enviar para agente", (_e, cx) => { this.picking = !this.picking; cx.notify(); }, { primary: true }))
-      .child(button("open", "Abrir no Trello", () => openUrl(c.url)))
+      .child(button("agent", "Send to agent", (_e, cx) => { this.picking = !this.picking; cx.notify(); }, { primary: true }))
+      .child(button("open", "Open in Trello", () => openUrl(c.url)))
       .child(div().flex_1())
-      .child(button("archive", this.confirmArchive ? "Confirmar arquivar" : "Arquivar", (_e, cx) => this.archive(cx), { danger: true }));
+      .child(button("archive", this.confirmArchive ? "Confirm archive" : "Archive", (_e, cx) => this.archive(cx), { danger: true }));
 
     return v_flex().id("card-dialog").track_focus(this.handle).size_full().bg(t.popover).text_color(t.foreground)
       .on_key_down((e, cx) => { if (e.key === "escape" && !this.editing) { closeOverlay(this.overlay); cx.stop_propagation(); } })
       .child(v_flex().id("card-scroll").flex_1().min_h(0).overflow_y_scrollbar().p(20).gap(4)
         .child(title)
-        .child(div().pt(4).text_size(12).text_color(t.dim).child(`na lista ${c.list?.name ?? ""} · ${c.shortLink}`))
-        .child(section("Lista"))
+        .child(div().pt(4).text_size(12).text_color(t.dim).child(`in list ${c.list?.name ?? ""} · ${c.shortLink}`))
+        .child(section("List"))
         .child(lists)
-        .when((c.labels ?? []).length + (c.members ?? []).length > 0 || Boolean(c.due), (el) => el.child(section("Detalhes")).child(meta))
-        .child(section("Descrição"))
+        .when((c.labels ?? []).length + (c.members ?? []).length > 0 || Boolean(c.due), (el) => el.child(section("Details")).child(meta))
+        .child(section("Description"))
         .child(desc)
         .children(checklists)
-        .when(attachments.length > 0, (el) => el.child(section("Anexos")).children(attachments))
-        .child(section(`Comentários (${comments.length})`))
+        .when(attachments.length > 0, (el) => el.child(section("Attachments")).children(attachments))
+        .child(section(`Comments (${comments.length})`))
         .child(v_flex().gap(8)
           .child(Textarea.new(this.commentInput).h(70).p(8).rounded(7).border_1().border_color(t.input).bg(t.background).text_size(12.8))
-          .child(h_flex().child(button("comment", "Comentar", (_e, cx) => this.addComment(cx), { primary: true }))))
+          .child(h_flex().child(button("comment", "Comment", (_e, cx) => this.addComment(cx), { primary: true }))))
         .children(comments.map((a) => v_flex().gap(4).pt(10)
           .child(h_flex().gap(8)
             .child(div().text_size(12.5).font_semibold().child(a.memberCreator?.fullName ?? "?"))
-            .child(div().text_size(11.5).text_color(t.dim).child(new Date(a.date).toLocaleString("pt-BR"))))
+            .child(div().text_size(11.5).text_color(t.dim).child(dateTime(a.date))))
           .child(v_flex().p(8).rounded(7).bg(t.surface).child(TextView.markdown(`cm-${a.id}`, a.data.text).text_size(12.5)))))
         .child(actions)
         .when(Boolean(picker), (el) => el.child(picker)));
@@ -617,7 +628,7 @@ export default class TrelloView extends View {
     return v_flex().size_full().bg(t.popover).text_color(t.foreground).p(12).gap(10)
       .child(h_flex().gap(8).items_center()
         .child(div().flex_1().text_size(13.5).font_semibold().truncate().child(p.name))
-        .child(button("viewer", "Abrir no visualizador", () => openUrl(absPath(p.rel))))
+        .child(button("viewer", "Open in viewer", () => openUrl(absPath(p.rel))))
         .child(button("close", "✕", () => closeOverlay(this.overlay))))
       .child(div().flex_1().min_h(0).w_full().rounded(8).bg(t.background).child(image(p.rel).size_full()));
   }
@@ -626,8 +637,8 @@ export default class TrelloView extends View {
     const t = theme();
     const { target, current } = props();
     return v_flex().w_full().p(6).gap(2).bg(t.popover).text_color(t.foreground)
-      .when(this.loading, (el) => el.child(div().p(8).text_size(12.5).text_color(t.dim).child("Carregando…")))
-      .when(Boolean(this.error), (el) => el.child(div().p(8).text_size(12.5).text_color(t.blocked).child(this.error === "login" ? "Conecte sua conta primeiro." : this.error)))
+      .when(this.loading, (el) => el.child(div().p(8).text_size(12.5).text_color(t.dim).child("Loading…")))
+      .when(Boolean(this.error), (el) => el.child(div().p(8).text_size(12.5).text_color(t.blocked).child(this.error === "login" ? "Connect your account first." : this.error)))
       .children(this.boards.map((b) => h_flex().id(`b-${b.id}`).h(32).px(10).items_center().rounded(6).cursor_pointer()
         .bg(b.id === current ? t.selected : t.popover).hover((s) => s.bg(t.hover))
         .on_click(() => {
@@ -640,12 +651,12 @@ export default class TrelloView extends View {
   renderNew() {
     const t = theme();
     return v_flex().w_full().p(18).gap(12).bg(t.popover).text_color(t.foreground)
-      .child(div().text_size(15).font_semibold().child(`Novo cartão em "${props().list.name}"`))
+      .child(div().text_size(15).font_semibold().child(`New card in "${props().list.name}"`))
       .child(Input.new(this.nameInput).h(36).px(10).rounded(8).border_1().border_color(t.accent).bg(t.background).text_size(13))
       .when(Boolean(this.error), (el) => el.child(div().text_size(12).text_color(t.blocked).child(this.error)))
       .child(h_flex().gap(8).justify_end()
-        .child(button("cancel", "Cancelar", () => closeOverlay(this.overlay)))
-        .child(button("create", "Criar", (_e, cx) => this.createCard(cx), { primary: true })));
+        .child(button("cancel", "Cancel", () => closeOverlay(this.overlay)))
+        .child(button("create", "Create", (_e, cx) => this.createCard(cx), { primary: true })));
   }
 
   renderLogin() {
@@ -653,24 +664,24 @@ export default class TrelloView extends View {
     const field = (state) => Input.new(state).h(36).px(10).rounded(8).border_1().border_color(t.input).bg(t.background).text_size(13);
     const step = (n, text) => div().pt(12).text_size(12.5).text_color(t.muted).whitespace_normal().child(`${n}. ${text}`);
     return v_flex().w_full().p(20).gap(6).bg(t.popover).text_color(t.foreground)
-      .child(div().text_size(16).font_semibold().child("Conectar ao Trello"))
-      .child(step(1, "Em trello.com/power-ups/admin, abra (ou crie) um Power-Up e copie a chave da aba \"API key\". O segredo não é necessário."))
+      .child(div().text_size(16).font_semibold().child("Connect to Trello"))
+      .child(step(1, "At trello.com/power-ups/admin, open (or create) a Power-Up and copy the key from its \"API key\" tab. The secret is not needed."))
       .child(h_flex().gap(8).child(div().flex_1().child(field(this.keyInput)))
-        .child(button("powerups", "Abrir página", () => openUrl("https://trello.com/power-ups/admin"))))
-      .child(step(2, "Gere o token, clique em \"Permitir\" e cole-o abaixo."))
+        .child(button("powerups", "Open page", () => openUrl("https://trello.com/power-ups/admin"))))
+      .child(step(2, "Generate the token, click \"Allow\" and paste it below."))
       .child(h_flex().gap(8).child(div().flex_1().child(field(this.tokenInput)))
-        .child(button("token", "Gerar token", (_e, cx) => {
+        .child(button("token", "Generate token", (_e, cx) => {
           const key = this.keyInput.value().trim();
-          if (!isApiKey(key)) { this.error = "Cole a API key primeiro."; return cx.notify(); }
+          if (!isApiKey(key)) { this.error = "Paste the API key first."; return cx.notify(); }
           this.error = null;
           openUrl(authorizeUrl(key));
           this.tokenInput.focus();
           cx.notify();
         })))
-      .child(div().pt(10).text_size(11.5).text_color(t.dim).whitespace_normal().child(`Fica salvo em ${configPath()}, o mesmo arquivo que o comando trello dos agentes lê.`))
+      .child(div().pt(10).text_size(11.5).text_color(t.dim).whitespace_normal().child(`Saved to ${configPath()}, the same file the agents' trello command reads.`))
       .when(Boolean(this.error), (el) => el.child(div().pt(6).text_size(12).text_color(t.blocked).whitespace_normal().child(this.error)))
       .child(h_flex().pt(14).gap(8).justify_end()
-        .child(button("cancel", "Cancelar", () => closeOverlay(this.overlay)))
-        .child(button("save", this.busy ? "Conectando…" : "Conectar", (_e, cx) => this.login(cx), { primary: true })));
+        .child(button("cancel", "Cancel", () => closeOverlay(this.overlay)))
+        .child(button("save", this.busy ? "Connecting…" : "Connect", (_e, cx) => this.login(cx), { primary: true })));
   }
 }

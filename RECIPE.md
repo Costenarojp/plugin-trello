@@ -1,6 +1,6 @@
 # Trello
 
-A Trello board inside Herdr: the lists of a board as columns of cards you can work on without leaving the window. You can move cards, rename them, edit descriptions, tick checklist items, comment, archive cards and look at their screenshots. A card can also be handed to a coding agent running in one of your terminals with one click. The interface text is in Brazilian Portuguese.
+A Trello board inside Herdr: the lists of a board as columns of cards you can work on without leaving the window. You can move cards, rename them, edit descriptions, tick checklist items, comment, archive cards and look at their screenshots. A card can also be handed to a coding agent running in one of your terminals with one click.
 
 ![Trello](preview.png)
 
@@ -10,20 +10,20 @@ A Trello board inside Herdr: the lists of a board as columns of cards you can wo
 
 - **Header bar** (46 px, `chrome` background, `border` line below it), left to right:
   - the board name in 14 px semibold with a `▾`; clicking it opens the board picker;
-  - a 260 px filter field ("Filtrar: nome, etiqueta, membro");
+  - a 260 px filter field ("Filter: name, label, member");
   - a braille spinner (`⠋⠙⠹…`, 90 ms per frame) only while loading;
   - an error in `blocked` color, if any;
-  - the buttons **Atualizar** (reload), **Abrir no Trello** (open the board in the browser) and **Conta** (the login dialog).
+  - the buttons **Refresh**, **Open in Trello** (the board in the browser) and **Account** (the login dialog).
 - **Columns**: one per open Trello list, 272 px wide with 10 px gaps, on the `canvas` background. Each column is full height, rounded 10, on `surface` with a `border` outline.
   - Its header is the list name (13 px semibold, truncated), with the card count on the right in `dim`.
   - Its cards scroll vertically inside the column.
-  - "+ Adicionar cartão" sits at the bottom of the column.
+  - "+ Add a card" sits at the bottom of the column.
   - The row of columns scrolls sideways when the columns don't fit.
 - **Card tiles**: padding 8, rounded 8, `background` color, `border` outline turning `accent` on hover. Top to bottom:
   - the labels as small chips in Trello's colors, with dark text (an unnamed label is a 32×6 px bar);
   - the card name, 12.8 px, wrapping;
   - a badge line in `dim` (11.5 px):
-    - `◷ dd/mm/yyyy` due date: `blocked` when overdue, `done` when complete;
+    - `◷ Dec 10` due date (with the year when it isn't this one): `blocked` when overdue, `done` when complete;
     - `☑ n/m` checklist progress, in `done` when all items are checked;
     - `✎ n` comment count;
     - `≡` when the card has a description;
@@ -32,29 +32,29 @@ A Trello board inside Herdr: the lists of a board as columns of cards you can wo
 
 **The card dialog** (760 px × 86%, scrolls as a whole):
 
-- **Title and position:** the title (17 px semibold) with a `✕` close button, then "na lista <list> · <shortLink>" in `dim`.
-- **LISTA:** every list of the board as a pill (26 px, rounded 13). The current list is filled with `accent`, and clicking another one moves the card there.
-- **DETALHES:** label chips, the due date and `@username` of each member.
-- **DESCRIÇÃO:** the description rendered as Markdown on `surface`. Clicking it turns it into a textarea with Salvar / Cancelar.
+- **Title and position:** the title (17 px semibold) with a `✕` close button, then "in list <list> · <shortLink>" in `dim`.
+- **LIST:** every list of the board as a pill (26 px, rounded 13). The current list is filled with `accent`, and clicking another one moves the card there.
+- **DETAILS:** label chips, the due date and `@username` of each member.
+- **DESCRIPTION:** the description rendered as Markdown on `surface`. Clicking it turns it into a textarea with Save / Cancel.
 - **Checklists:** one section per checklist, with "name (done/total)" as its heading. Each item is a row with `☑` (in `done` color, text `dim`) or `☐`, and clicking the row toggles it.
-- **ANEXOS:**
-  - uploaded images as 198×124 thumbnails, with their names below; while they download, the thumbnail reads "Baixando…";
-  - clicking a thumbnail opens it large in its own dialog, with "Abrir no visualizador" (the system image viewer);
+- **ATTACHMENTS:**
+  - uploaded images as 198×124 thumbnails, with their names below; while they download, the thumbnail reads "Downloading…";
+  - clicking a thumbnail opens it large in its own dialog, with "Open in viewer" (the system image viewer);
   - other files and links are `↗ name` rows that open with the system's default app or the browser.
-- **COMENTÁRIOS (n):**
-  - a textarea and the **Comentar** button;
+- **COMMENTS (n):**
+  - a textarea and the **Comment** button;
   - then every comment: author in semibold, date in `dim`, and the text as Markdown on `surface`.
 - **Actions:**
-  - **Enviar para agente** (primary) toggles a list of the open agents (app, space · tab);
-  - **Abrir no Trello**;
-  - **Arquivar** on the right in `blocked` color, which asks again as "Confirmar arquivar".
+  - **Send to agent** (primary) toggles a list of the open agents (app, space · tab);
+  - **Open in Trello**;
+  - **Archive** on the right in `blocked` color, which asks again as "Confirm archive".
 
 **Other dialogs:**
 - The board picker is a 320 px popup listing your open boards, with the current one on `selected`.
-- "Novo cartão" (440 px) has a name field with Cancelar / Criar.
-- "Conectar ao Trello" (520 px):
+- "New card in …" (440 px) has a name field with Cancel / Create.
+- "Connect to Trello" (520 px):
   1. the first step asks for the API key, with a button to open trello.com/power-ups/admin;
-  2. the second step asks for the token (masked), with **Gerar token**, which opens Trello's authorize page;
+  2. the second step asks for the token (masked), with **Generate token**, which opens Trello's authorize page;
   3. a note names the file the credentials are saved to.
 
 ## How it behaves
@@ -63,11 +63,11 @@ A Trello board inside Herdr: the lists of a board as columns of cards you can wo
 - **Switching boards:** each board copy keeps its own board. The picker answers only the copy that opened it.
 - **Refreshing:** the board reloads every 60 s while the window is visible. Every copy also reloads within half a second after any change made from any copy.
 - **Filter:** it narrows every column at once, by card name, label name, member name or username.
-- **Card actions:** every action (move, rename, description, checklist, comment, create, archive) writes to Trello, then reloads. Success and errors show as Herdr notifications ("Trello").
-- **Enviar para agente:** it types into the chosen agent's terminal (`hc send`, which presses Enter), then focuses that agent. The text is: `Veja o cartão do Trello "<name>" (<url>). Leia com: trello card <shortLink>.` When the card has images, it adds: `Os prints/imagens: trello attachments <shortLink> (baixa e mostra os caminhos).`
-- **Without credentials:** the board shows "Conecte sua conta do Trello para ver os quadros." with a **Conectar ao Trello** button.
+- **Card actions:** every action (move, rename, description, checklist, comment, create, archive) writes to Trello, then reloads. Success and errors show as Herdr notifications titled "Trello".
+- **Send to agent:** it types into the chosen agent's terminal (`hc send`, which presses Enter), then focuses that agent. The text is: `Look at the Trello card "<name>" (<url>). Read it with: trello card <shortLink>.` When the card has images, it adds: `Its images (screenshots): trello attachments <shortLink> (downloads them and prints their paths).`
+- **Without credentials:** the board shows "Connect your Trello account to see your boards." with a **Connect to Trello** button.
 - **Keys** (`keys.json`): `ctrl-alt-t` opens a new Trello tab and `ctrl-alt-shift-t` toggles the overlay. Key commands for the shown board are `trello.next-board` and `trello.reload`.
-- **Palette:** it offers "Trello: abrir quadro numa aba" and "Trello: espiar quadro".
+- **Palette:** it offers "Trello: open board in a tab" and "Trello: peek at board".
 
 ## Built from
 
@@ -117,5 +117,5 @@ A Trello board inside Herdr: the lists of a board as columns of cards you can wo
 - **Moving:** `›` on a card moves it to the next list in Trello, and the board updates in under a second.
 - **Card edits:** in the card dialog, toggling a checklist item, adding a comment and editing the description all show up on trello.com.
 - **Images:** a card with uploaded screenshots shows their thumbnails, and clicking one opens it large.
-- **Agents:** Enviar para agente → an agent types the card prompt into that agent's terminal and focuses it.
+- **Agents:** Send to agent → an agent types the card prompt into that agent's terminal and focuses it.
 - **Check:** `herdr-app check mods/trello` passes.

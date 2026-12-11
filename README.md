@@ -9,7 +9,7 @@ Trello dentro do [Herdr](https://herdr.dev) desktop, para você e para os agente
   - renomear o cartão e editar a descrição;
   - marcar itens de checklist;
   - comentar e arquivar;
-  - **enviar o cartão para um agente** aberto.
+  - **enviar o cartão para um agente** aberto (a interface do mod é em inglês).
 
   O quadro se atualiza sozinho a cada minuto e logo depois de qualquer mudança.
 - **CLI `trello`** (`bin/trello.js`): o mesmo acesso pela linha de comando, usado pelos agentes nos terminais. A saída é texto legível ou `--json`.
@@ -22,7 +22,7 @@ Requer Node 18 ou mais novo. Não tem dependências.
 
 Ficam em `~/.config/herdr-trello/.env` (`TRELLO_API_KEY`, `TRELLO_TOKEN`, opcional `TRELLO_BOARD`), e o mod e a CLI leem o mesmo arquivo. Variáveis de ambiente com esses nomes têm prioridade na CLI.
 
-Para criar o arquivo, use o botão **Conta** do quadro ou `trello login`. Os dois pedem a **API key** (em https://trello.com/power-ups/admin, aba "API key" de um Power-Up; o "segredo" não é usado), abrem o navegador para autorizar e pedem o **token**.
+Para criar o arquivo, use o botão **Account** do quadro ou `trello login`. Os dois pedem a **API key** (em https://trello.com/power-ups/admin, aba "API key" de um Power-Up; o "segredo" não é usado), abrem o navegador para autorizar e pedem o **token**.
 
 ## Instalação
 
@@ -47,10 +47,10 @@ Skill para o Claude Code: copie ou ligue `skills/trello` em `~/.claude/skills/tr
 
 ## Uso
 
-- Paleta de comandos (`Ctrl+Shift+P`): **Trello: abrir quadro numa aba** ou **Trello: espiar quadro** (abre por cima e fecha de novo com o mesmo comando).
+- Paleta de comandos (`Ctrl+Shift+P`): **Trello: open board in a tab** ou **Trello: peek at board** (abre por cima e fecha de novo com o mesmo comando).
 - Atalhos (no `keys.json` do Herdr): `Ctrl+Alt+T` abre o quadro numa aba nova, `Ctrl+Alt+Shift+T` mostra ou esconde o quadro por cima de tudo.
-- No quadro: clique no nome do quadro para trocar de quadro (cada aba guarda o seu; toda aba nova abre no `TRELLO_BOARD`). O filtro procura por nome, etiqueta ou membro, `‹ ›` move o cartão para a lista ao lado e `+ Adicionar cartão` cria um cartão.
-- Na janela do cartão: os prints aparecem como miniaturas (clique para ver grande ou abrir no visualizador); clique no título ou na descrição para editar, clique numa lista para mover o cartão, e clique nos itens da checklist para marcar. **Enviar para agente** escreve no terminal do agente escolhido um pedido para ler o cartão com `trello card <id>`.
+- No quadro: clique no nome do quadro para trocar de quadro (cada aba guarda o seu; toda aba nova abre no `TRELLO_BOARD`). O filtro procura por nome, etiqueta ou membro, `‹ ›` move o cartão para a lista ao lado e `+ Add a card` cria um cartão.
+- Na janela do cartão: os prints aparecem como miniaturas (clique para ver grande ou abrir no visualizador); clique no título ou na descrição para editar, clique numa lista para mover o cartão, e clique nos itens da checklist para marcar. **Send to agent** escreve no terminal do agente escolhido um pedido para ler o cartão com `trello card <id>`.
 
 CLI:
 
