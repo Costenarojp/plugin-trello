@@ -1,0 +1,6 @@
+{
+  "global": {
+    "ctrl-alt-t": { "command": "tab.new", "args": { "mod": "trello", "name": "Trello" } },
+    "ctrl-alt-shift-t": "mod.open:trello"
+  }
+}

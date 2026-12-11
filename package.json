@@ -1,0 +1,16 @@
+{
+  "name": "herdr-plugin-trello",
+  "version": "0.1.0",
+  "description": "Trello plugin for herdr: board pane for people, CLI for agents",
+  "type": "module",
+  "bin": {
+    "trello": "bin/trello.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "scripts": {
+    "install-mod": "node scripts/install-mod.mjs"
+  }
+}

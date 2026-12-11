@@ -1,0 +1,4 @@
+node_modules/
+.env
+# written by Herdr on every start
+mods/trello/gpui-kit.d.ts
